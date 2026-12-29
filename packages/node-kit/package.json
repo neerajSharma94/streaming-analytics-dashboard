@@ -1,0 +1,17 @@
+{
+  "name": "@driftline/node-kit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "ioredis": "^6.2.0",
+    "pino": "^10.4.0",
+    "prom-client": "^15.1.3"
+  }
+}
