@@ -58,6 +58,11 @@ export class Simulator {
         if (days > 0.1 && this.rng.chance(u.propensity * Math.exp(-days / 12))) return u;
       }
     }
+    return this.remember(ts);
+  }
+
+  /** Create a new user and add them to the pool. */
+  private remember(ts: number): SimUser {
     const u: SimUser = {
       anonymousId: `anon_${this.rng.id(14)}`,
       userId: null,
@@ -76,6 +81,16 @@ export class Simulator {
     if (this.pool.length < MAX_POOL) this.pool.push(u);
     else this.pool[this.rng.int(0, MAX_POOL - 1)] = u;
     return u;
+  }
+
+  /**
+   * Pre-populate the pool with `count` users last seen at random moments in
+   * the `days` before `ts`, as if the site had been running for a while. A
+   * simulation that starts mid-history (the in-browser demo) would otherwise
+   * see far too many same-day repeat visits from its first users.
+   */
+  warmUp(count: number, ts: number, days = 30): void {
+    for (let i = 0; i < count; i++) this.remember(ts - this.rng.next() * days * DAY);
   }
 
   session(start: number): SimEvent[] {
