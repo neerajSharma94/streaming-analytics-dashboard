@@ -2,7 +2,7 @@
 
 **Real-time product analytics on Redis Streams and TimescaleDB.** Driftline ingests batches of web and app events over HTTP, pushes them through a horizontally scalable stream-processing pipeline, keeps continuous rollups in TimescaleDB, and serves live dashboards with funnels, retention cohorts, session replay timelines and alerting.
 
-![Driftline overview: live counters pushed over SSE, period-over-period stats, and a traffic chart with annotation markers](docs/screenshots/overview.png)
+![Driftline overview: live counters pushed over SSE, period-over-period stats, and 24 hours of traffic against the previous period](docs/screenshots/overview.png)
 
 [![CI](https://github.com/neerajSharma94/streaming-analytics-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/neerajSharma94/streaming-analytics-dashboard/actions/workflows/ci.yml)
 
