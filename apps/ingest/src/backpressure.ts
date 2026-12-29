@@ -76,7 +76,7 @@ export class BackpressureMonitor {
  * processor has started) everything in the stream is lag.
  */
 export async function readGroupLag(redis: Redis): Promise<number> {
-  let groups: unknown[] = [];
+  let groups: unknown[];
   try {
     groups = (await redis.xinfo('GROUPS', KEYS.ingestStream)) as unknown[];
   } catch {
