@@ -8,3 +8,4 @@ export * from './dashboards.js';
 export * from './api-types.js';
 export * from './prometheus.js';
 export * from './analytics.js';
+export * from './rules.js';
