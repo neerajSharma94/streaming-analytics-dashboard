@@ -33,7 +33,19 @@ jobs:
         env:
           CI: "true"
       # GitHub Pages serves 404.html for unknown paths, which lets the SPA handle deep links.
-      - run: cp apps/web/dist-demo/index.html apps/web/dist-demo/404.html
+      # The main screens also get their own copy (Pages serves /p/1/overview from p/1/overview.html),
+      # so reloading them returns 200 instead of a 404 with the app in it.
+      - name: SPA fallbacks
+        working-directory: apps/web/dist-demo
+        run: |
+          cp index.html 404.html
+          cp index.html login.html
+          for pid in 1 2; do
+            mkdir -p "p/$pid"
+            for screen in overview dashboards breakdowns funnels retention explorer sessions alerts system settings; do
+              cp index.html "p/$pid/$screen.html"
+            done
+          done
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
