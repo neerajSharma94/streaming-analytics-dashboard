@@ -169,7 +169,7 @@ export class StreamConsumer {
     }
 
     const end = this.o.metrics?.batchDuration.startTimer();
-    let inserted: EnrichedEvent[] = [];
+    let inserted: EnrichedEvent[];
     try {
       inserted = await this.o.writer.write(valid.map((v) => v.event));
     } catch (err) {
@@ -266,8 +266,10 @@ export class StreamConsumer {
       if (floor === null || compareStreamIds(groupFloor, floor) < 0) floor = groupFloor;
     }
     if (!floor || floor === '0-0') return 0;
-    // Keep the floor entry itself only if it's still pending; otherwise everything up to it can go.
-    return Number(await this.o.redis.xtrim(this.stream, 'MINID', '~', floor));
+    // `~` alone carries an implicit LIMIT (100 macro-nodes ≈ 10k entries per call),
+    // which falls behind at a few thousand events/s. LIMIT 0 lifts it while still
+    // only dropping whole nodes.
+    return Number(await this.o.redis.xtrim(this.stream, 'MINID', '~', floor, 'LIMIT', 0));
   }
 
   /** One iteration of the main loop. Exposed for tests. */

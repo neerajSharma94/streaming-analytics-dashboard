@@ -12,7 +12,7 @@ export function loadConfig() {
     claimIntervalMs: envInt('PROCESSOR_CLAIM_INTERVAL_MS', 5_000),
     /** After this many deliveries an entry is moved to the dead-letter stream. */
     maxDeliveries: envInt('PROCESSOR_MAX_DELIVERIES', 5),
-    trimIntervalMs: envInt('PROCESSOR_TRIM_INTERVAL_MS', 10_000),
+    trimIntervalMs: envInt('PROCESSOR_TRIM_INTERVAL_MS', 2_000),
     dlqMaxLen: envInt('PROCESSOR_DLQ_MAX_LEN', 100_000),
   };
 }
