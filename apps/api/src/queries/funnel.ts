@@ -12,25 +12,38 @@ export interface FunnelParams {
 /**
  * Ordered, time-boxed conversion funnel. For each user, step 1 is their first
  * occurrence in the range; each next step must happen after the previous one
- * and within `windowMinutes` of step 1. Generated as a chain of CTEs so each
- * step only probes the (project_id, distinct_id, ts) index for users who made
- * it that far.
+ * and within `windowMinutes` of step 1.
+ *
+ * One index range scan on (project_id, event, ts) pulls only the funnel's
+ * events into a materialized CTE; the step chain then hash-joins against that
+ * set on distinct_id. Per-user index probes are deliberately avoided: on
+ * compressed chunks every probe decompresses a whole segment. The planner
+ * can't estimate rows coming out of a CTE and would pick quadratic nested
+ * loops, so the query runs with nested loops and plan-level sorts disabled
+ * (hash joins + hash aggregates) and a larger work_mem; see funnel().
+ *
+ * Params: $1 project, $2 from, $3 to, $4.. step names, then window minutes, then the step array.
  */
 export function buildFunnelSql(stepCount: number): string {
+  const win = `make_interval(mins => $${stepCount + 4})`;
   const ctes: string[] = [
+    `ev AS MATERIALIZED (
+      SELECT distinct_id, event, ts
+      FROM events
+      WHERE project_id = $1 AND event = ANY($${stepCount + 5}::text[])
+        AND ts >= ${tsParam(2)} AND ts < ${tsParam(3)} + ${win})`,
     `s1 AS (
       SELECT distinct_id, min(ts) AS t1, min(ts) AS t
-      FROM events
-      WHERE project_id = $1 AND event = $4 AND ts >= ${tsParam(2)} AND ts < ${tsParam(3)}
+      FROM ev
+      WHERE event = $4 AND ts < ${tsParam(3)}
       GROUP BY distinct_id)`,
   ];
   for (let i = 2; i <= stepCount; i++) {
     ctes.push(`s${i} AS (
       SELECT p.distinct_id, p.t1, min(e.ts) AS t, min(e.ts) - p.t AS dt
       FROM s${i - 1} p
-      JOIN events e ON e.project_id = $1 AND e.distinct_id = p.distinct_id AND e.event = $${i + 3}
-       AND e.ts > p.t AND e.ts <= p.t1 + make_interval(mins => $${stepCount + 4})
-       AND e.ts < ${tsParam(3)} + make_interval(mins => $${stepCount + 4})
+      JOIN ev e ON e.distinct_id = p.distinct_id AND e.event = $${i + 3}
+       AND e.ts > p.t AND e.ts <= p.t1 + ${win}
       GROUP BY p.distinct_id, p.t1, p.t)`);
   }
   const selects = Array.from({ length: stepCount }, (_, k) => {
@@ -43,10 +56,11 @@ export function buildFunnelSql(stepCount: number): string {
 }
 
 export async function funnel(q: QueryRunner, p: FunnelParams): Promise<FunnelResponse> {
-  const rows = await q.query<{ step: number; users: number; median_s: number | null }>(
+  const rows = await q.queryWithSettings<{ step: number; users: number; median_s: number | null }>(
     `funnel_${p.steps.length}_steps`,
+    { enable_nestloop: 'off', enable_sort: 'off', work_mem: '64MB' },
     buildFunnelSql(p.steps.length),
-    [p.projectId, p.from, p.to, ...p.steps, p.windowMinutes],
+    [p.projectId, p.from, p.to, ...p.steps, p.windowMinutes, p.steps],
   );
   const steps = p.steps.map((event, i) => ({
     event,

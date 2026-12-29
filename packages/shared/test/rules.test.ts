@@ -42,6 +42,7 @@ describe('evaluateRule: threshold', () => {
 
   it('describes what it saw', () => {
     expect(evaluateRule(threshold, [1234]).message).toBe('Errors: 1,234 events of "checkout_error" in 5m (threshold > 25)');
+    expect(evaluateRule(threshold, [1]).message).toBe('Errors: 1 event of "checkout_error" in 5m (threshold > 25)');
   });
 
   it('treats an empty series as zero', () => {

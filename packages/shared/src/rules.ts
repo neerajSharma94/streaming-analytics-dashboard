@@ -22,8 +22,9 @@ export function windowsNeeded(condition: AlertCondition): number {
   return condition.kind === 'threshold' ? 1 : condition.baselineWindows + 1;
 }
 
-function metricLabel(rule: RuleLike): string {
-  const what = rule.metric.type === 'unique_users' ? 'unique users' : 'events';
+function metricLabel(rule: RuleLike, value: number): string {
+  const one = value === 1;
+  const what = rule.metric.type === 'unique_users' ? (one ? 'unique user' : 'unique users') : one ? 'event' : 'events';
   return `${what}${rule.metric.event ? ` of "${rule.metric.event}"` : ''} in ${rule.windowMinutes}m`;
 }
 
@@ -56,7 +57,7 @@ export function evaluateRule(rule: RuleLike, windows: readonly number[]): RuleEv
     return {
       ...base,
       breached,
-      message: `${rule.name}: ${fmt(value)} ${metricLabel(rule)} (threshold ${COMPARATOR_LABEL[c.comparator]} ${fmt(c.value)})`,
+      message: `${rule.name}: ${fmt(value)} ${metricLabel(rule, value)} (threshold ${COMPARATOR_LABEL[c.comparator]} ${fmt(c.value)})`,
     };
   }
 
@@ -79,7 +80,7 @@ export function evaluateRule(rule: RuleLike, windows: readonly number[]): RuleEv
     baselineMean: m,
     baselineStd: sd,
     skipped: quiet ? 'below noise floor' : null,
-    message: `${rule.name}: ${fmt(value)} ${metricLabel(rule)}, z = ${zText} vs baseline ${fmt(m)} ± ${fmt(sd)}`,
+    message: `${rule.name}: ${fmt(value)} ${metricLabel(rule, value)}, z = ${zText} vs baseline ${fmt(m)} ± ${fmt(sd)}`,
   };
 }
 

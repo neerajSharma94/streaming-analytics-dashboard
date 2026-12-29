@@ -17,6 +17,33 @@ export class QueryRunner {
       end?.();
     }
   }
+
+  /**
+   * Run one query with planner settings scoped to it (SET LOCAL inside a
+   * transaction), for the rare query whose shape the planner can't estimate.
+   */
+  async queryWithSettings<R extends QueryResultRow>(
+    name: string,
+    settings: Record<string, string>,
+    sql: string,
+    params: unknown[] = [],
+  ): Promise<R[]> {
+    const end = this.histogram?.startTimer({ query: name });
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN READ ONLY');
+      for (const [k, v] of Object.entries(settings)) await client.query('SELECT set_config($1, $2, true)', [k, v]);
+      const rows = (await client.query<R>(sql, params)).rows;
+      await client.query('COMMIT');
+      return rows;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+      end?.();
+    }
+  }
 }
 
 /** Columns a client may group or filter by. Anything else never reaches SQL. */

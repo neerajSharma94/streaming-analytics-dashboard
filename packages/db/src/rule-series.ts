@@ -6,12 +6,20 @@ type RuleLike = Pick<AlertRuleConfig, 'metric' | 'windowMinutes' | 'condition'>;
 /**
  * Window values for a rule, oldest first, ending at the last complete minute
  * before `now` (the current minute is still filling up and would look like a
- * drop). Event counts come from the events_1m continuous aggregate; unique
- * users need raw rows, because distinct counts can't be summed across minutes.
+ * drop). `minWindows` asks for extra history (the editor's preview chart);
+ * evaluation only looks at the windows it needs. Event counts come from the
+ * events_1m continuous aggregate; unique users need raw rows, because distinct
+ * counts can't be summed across minutes.
  */
-export async function fetchRuleWindows(pool: Pool, projectId: number, rule: RuleLike, now: number): Promise<{ end: number; windows: number[] }> {
+export async function fetchRuleWindows(
+  pool: Pool,
+  projectId: number,
+  rule: RuleLike,
+  now: number,
+  minWindows = 0,
+): Promise<{ end: number; windows: number[] }> {
   const end = Math.floor(now / 60_000) * 60_000;
-  const n = windowsNeeded(rule.condition);
+  const n = Math.max(windowsNeeded(rule.condition), minWindows);
   const start = end - n * rule.windowMinutes * 60_000;
   const event = rule.metric.event;
 

@@ -90,7 +90,9 @@ export function alertRoutes(app: FastifyInstance, ctx: ApiContext): void {
     const { pid } = parse(projectParams, req.params);
     await ctx.access.read(req, pid, false);
     const rule = parse(alertRuleInputSchema, req.body);
-    const { end, windows } = await fetchRuleWindows(ctx.pool, pid, rule, Date.now());
+    // Show a few hours of context in the preview chart (12-48 windows).
+    const context = Math.min(48, Math.max(12, Math.ceil(360 / rule.windowMinutes)));
+    const { end, windows } = await fetchRuleWindows(ctx.pool, pid, rule, Date.now(), context);
     return { end, windowMinutes: rule.windowMinutes, windows, evaluation: evaluateRule(rule, windows) };
   });
 
