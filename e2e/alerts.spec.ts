@@ -12,7 +12,7 @@ test('create an alert rule and see it trigger', async ({ page }) => {
   await dialog.getByLabel('Name').fill(name);
   await dialog.getByLabel('Of event').fill(event);
   await dialog.getByLabel('Window (min)').fill('1');
-  await dialog.getByLabel('Is', { exact: true }).selectOption('gt');
+  await dialog.getByRole('combobox', { name: 'Is', exact: true }).selectOption('gt');
   await dialog.getByLabel('Value').fill('5');
   await dialog.getByLabel('Cooldown (min)').fill('0');
   await dialog.getByRole('button', { name: 'Create alert' }).click();
