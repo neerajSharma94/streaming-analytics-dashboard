@@ -1,0 +1,14 @@
+{
+  "name": "@driftline/generator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "build": "node ../../scripts/build-service.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@driftline/shared": "^1.0.0"
+  }
+}
