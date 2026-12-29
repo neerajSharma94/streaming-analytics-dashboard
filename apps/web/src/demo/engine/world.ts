@@ -342,6 +342,8 @@ interface Sink {
 class Source {
   readonly heap = new Heap<SimEvent>();
   cursor: number;
+  /** Sessions generated during an errors incident: the simulator already gave them its 60% failure rate. */
+  private failing = new Set<string>();
 
   constructor(
     readonly sim: Simulator,
@@ -378,6 +380,7 @@ class Source {
       for (let i = 0; i < n; i++) {
         const events = this.sim.session(from + Math.floor(this.rng.next() * (end - from)));
         if (events.length === 0) continue;
+        if (incident?.type === 'errors' && events[0]!.event.sessionId) this.failing.add(events[0]!.event.sessionId);
         this.sink.session(events);
         for (const e of events) this.heap.push(e);
       }
@@ -387,7 +390,25 @@ class Source {
 
   /** Release queued events with ts < until, oldest first. */
   drain(until: number): void {
-    while (this.heap.size > 0 && this.heap.peek()!.ts < until) this.sink.event(this.heap.pop()!);
+    while (this.heap.size > 0 && this.heap.peek()!.ts < until) {
+      const e = this.heap.pop()!;
+      this.sink.event(e);
+      this.failInFlightCheckout(e);
+    }
+  }
+
+  /**
+   * The simulator decides a session's checkout errors when the session starts, so on
+   * its own an errors incident only reaches checkouts a few minutes later. Sessions
+   * already under way when it began fail at the same rate here, so the 5-minute
+   * incident shows up straight away.
+   */
+  private failInFlightCheckout(e: SimEvent): void {
+    const ev = e.event;
+    if (ev.type !== 'track' || ev.event !== 'checkout_started' || !ev.sessionId || this.failing.has(ev.sessionId)) return;
+    if (this.incidentAt(e.ts)?.type !== 'errors' || !this.rng.chance(0.59)) return;
+    const code = this.rng.pick(['card_declined', 'gateway_timeout', 'address_invalid']);
+    this.heap.push({ ts: e.ts + Math.round(this.rng.lognormal(6, 0.5) * 1000), event: { ...ev, event: 'checkout_error', properties: { code } } });
   }
 }
 
