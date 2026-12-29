@@ -79,6 +79,11 @@ services:
     image: sad-ingest
     build: { context: ., dockerfile: docker/node.Dockerfile, args: { SERVICE: ingest } }
     container_name: sad-ingest
+    environment:
+      <<: *node-env
+      # Per-project token bucket and per-IP request limit (raise them for load tests).
+      INGEST_RATE_LIMIT_PER_SEC: "${INGEST_RATE_LIMIT_PER_SEC:-5000}"
+      INGEST_REQUESTS_PER_MIN_PER_IP: "${INGEST_REQUESTS_PER_MIN_PER_IP:-6000}"
     ports: ["8400:8400", "9400:9400"]
     mem_limit: 256m
     healthcheck:
