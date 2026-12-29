@@ -1,0 +1,19 @@
+{
+  "name": "@driftline/alerts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
+    "build": "node ../../scripts/build-service.mjs",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@driftline/db": "^1.0.0",
+    "@driftline/node-kit": "^1.0.0",
+    "@driftline/shared": "^1.0.0",
+    "pino": "^10.4.0",
+    "prom-client": "^15.1.3"
+  }
+}
