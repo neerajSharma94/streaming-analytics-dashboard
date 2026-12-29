@@ -59,6 +59,29 @@ jobs:
       - run: npm ci
       - run: npm run test:integration
 
+  demo:
+    name: Static demo build + smoke test (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:demo -w @driftline/web
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:demo
+        env:
+          CI: "true"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-demo
+          path: playwright-report-demo
+          retention-days: 7
+
   e2e:
     name: Docker build + end-to-end (Playwright)
     runs-on: ubuntu-latest
