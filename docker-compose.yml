@@ -1,0 +1,55 @@
+name: sad
+
+x-node-service: &node-service
+  restart: unless-stopped
+  environment: &node-env
+    DATABASE_URL: postgres://driftline:driftline@timescaledb:5432/driftline
+    REDIS_URL: redis://redis:6379
+    LOG_LEVEL: info
+  depends_on:
+    timescaledb:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  timescaledb:
+    image: timescale/timescaledb:2.32.3-pg17
+    container_name: sad-timescaledb
+    environment:
+      POSTGRES_USER: driftline
+      POSTGRES_PASSWORD: driftline
+      POSTGRES_DB: driftline
+      # timescaledb-tune runs on first init; size it for the container, not the host.
+      TS_TUNE_MEMORY: 1GB
+      TS_TUNE_NUM_CPUS: "4"
+    ports: ["5436:5432"]
+    volumes: [timescale-data:/var/lib/postgresql/data]
+    shm_size: 256mb
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U driftline -d driftline"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8-alpine
+    container_name: sad-redis
+    # noeviction: the stream is the durable queue, evicting it would lose events.
+    # AOF (fsync every second) keeps un-acked entries across a Redis restart.
+    command: redis-server --appendonly yes --appendfsync everysec --maxmemory 320mb --maxmemory-policy noeviction
+    ports: ["6382:6379"]
+    volumes: [redis-data:/data]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  timescale-data:
+  redis-data:
