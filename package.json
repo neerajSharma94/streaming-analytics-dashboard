@@ -1,0 +1,48 @@
+{
+  "name": "driftline",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Driftline: real-time product analytics. Redis Streams ingestion, TimescaleDB continuous aggregates, live SSE dashboards and anomaly alerting.",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e/tsconfig.json",
+    "lint": "eslint .",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "vitest run --project unit --project web",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test",
+    "migrate": "npm run migrate --workspace @driftline/db",
+    "seed": "npm run seed --workspace @driftline/db",
+    "infra:up": "docker compose up -d --wait timescaledb redis",
+    "infra:down": "docker compose down",
+    "generate": "npm run start --workspace @driftline/generator --",
+    "loadtest": "node loadtest/ingest.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.79.0",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "fsevents": false
+  }
+}
