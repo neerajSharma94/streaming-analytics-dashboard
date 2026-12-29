@@ -129,6 +129,8 @@ export interface ServiceHealth {
   name: string;
   url: string;
   up: boolean;
+  /** Replicas scraped (comma-separated metrics URLs). */
+  instances?: number;
   error?: string;
 }
 

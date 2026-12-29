@@ -31,6 +31,7 @@ export function System() {
           <div key={s.name} className="service-pill" title={s.error ?? s.url}>
             <StatusBadge status={s.up ? 'good' : 'critical'} label={s.up ? 'Up' : 'Down'} />
             <span className="service-name">{s.name}</span>
+            {s.instances && s.instances > 1 ? <span className="muted small">×{s.instances}</span> : null}
           </div>
         ))}
         <div className="service-pill">

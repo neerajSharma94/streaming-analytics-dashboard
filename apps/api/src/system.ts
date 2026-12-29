@@ -57,16 +57,22 @@ export class SystemMonitor {
   private async scrape(): Promise<Scrape> {
     const samples: Scrape['samples'] = {};
     const errors: Scrape['errors'] = {};
+    // A target may list several comma-separated URLs (one per replica): their
+    // samples are concatenated, and counters/histograms sum naturally.
     await Promise.all(
-      Object.entries(this.targets).map(async ([name, url]) => {
-        try {
-          const res = await this.fetchImpl(url, { signal: AbortSignal.timeout(2000) });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          samples[name] = parsePrometheus(await res.text());
-        } catch (err) {
-          samples[name] = null;
-          errors[name] = (err as Error).message;
-        }
+      Object.entries(this.targets).map(async ([name, list]) => {
+        const urls = list.split(',').map((u) => u.trim()).filter(Boolean);
+        const results = await Promise.allSettled(
+          urls.map(async (url) => {
+            const res = await this.fetchImpl(url, { signal: AbortSignal.timeout(2000) });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return parsePrometheus(await res.text());
+          }),
+        );
+        const ok = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+        const failed = results.flatMap((r, i) => (r.status === 'rejected' ? [`${urls[i]}: ${(r.reason as Error).message}`] : []));
+        samples[name] = ok.length ? ok.flat() : null;
+        if (failed.length) errors[name] = failed.join('; ');
       }),
     );
     samples.api = parsePrometheus(await this.ownRegistry.metrics());
@@ -109,7 +115,8 @@ export class SystemMonitor {
       ...Object.entries(this.targets).map(([name, url]) => ({
         name,
         url,
-        up: s[name] !== null,
+        up: s[name] !== null && !scrape.errors[name],
+        instances: url.split(',').filter(Boolean).length,
         ...(scrape.errors[name] ? { error: scrape.errors[name] } : {}),
       })),
       { name: 'api', url: 'self', up: true },
