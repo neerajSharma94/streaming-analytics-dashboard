@@ -7,6 +7,7 @@ export default defineConfig({
         test: {
           name: 'unit',
           include: ['packages/*/test/**/*.test.ts', 'apps/{ingest,processor,api,alerts,generator}/test/unit/**/*.test.ts'],
+          exclude: ['**/node_modules/**', '**/test/integration/**'],
           environment: 'node',
         },
       },

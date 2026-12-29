@@ -175,7 +175,7 @@ npm run generate -- --backfill-days 7 --rate 2
 
 | Suite | Count | What it covers |
 |---|---|---|
-| Unit (Vitest) | 97 | Event schema validation and enrichment, time bucketing, statistics (mean, z-score, percentiles), Prometheus parsing and histogram quantiles, funnel/retention math, the alert rule engine and state machine, webhook signing and backoff, ingest backpressure hysteresis, the traffic simulator |
+| Unit (Vitest) | 92 | Event schema validation and enrichment, time bucketing, statistics (mean, z-score, percentiles), Prometheus parsing and histogram quantiles, funnel/retention math, the alert rule engine and state machine, webhook signing and backoff, ingest backpressure hysteresis, the traffic simulator |
 | Component (Vitest + Testing Library + MSW) | 18 | Worker tasks (sort/filter, CSV escaping, LTTB downsampling, retention matrix), UI primitives, the funnel builder and login flows against mocked API responses |
 | Integration (real Redis + TimescaleDB) | 54 | Consumer groups: crash, reclaim, redelivery count, DLQ, idempotency, data-error isolation, trimming. Continuous-aggregate correctness against raw counts. Ingest auth, validation, rate limiting and backpressure. Alert evaluation, cooldowns and webhook retries. API: auth, roles, share-link scoping, exact time series, breakdown, funnel, retention and pagination results, CSV export, SSE fan-out |
 | End-to-end (Playwright) | 5 | Live counters update while the generator sends traffic; live tail; create an alert rule and watch it fire; every screen renders; share link opens read-only without a session |
