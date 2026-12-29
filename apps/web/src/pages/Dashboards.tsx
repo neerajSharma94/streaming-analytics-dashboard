@@ -230,7 +230,7 @@ export function DashboardView() {
       },
       { replace: true },
     );
-  const shareUrl = d.shareToken ? `${window.location.origin}/share/${d.shareToken}` : null;
+  const shareUrl = d.shareToken ? `${window.location.origin}${import.meta.env.BASE_URL}share/${d.shareToken}` : null;
 
   return (
     <>
