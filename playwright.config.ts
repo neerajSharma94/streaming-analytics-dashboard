@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
 // ingest on 8400. Locally it uses the installed Chrome; CI uses Playwright's Chromium.
 export default defineConfig({
   testDir: './e2e',
+  // e2e/demo targets the static demo build; see playwright.demo.config.ts.
+  testIgnore: ['demo/**'],
   timeout: 150_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
