@@ -14,9 +14,9 @@ export interface DemoController {
 const REPO = 'https://github.com/neerajSharma94/streaming-analytics-dashboard';
 
 const INCIDENT_OPTIONS: { type: IncidentWindow['type']; label: string; hint: string }[] = [
-  { type: 'spike', label: 'Traffic spike', hint: '×4 traffic for 3 min. “Pageview traffic anomaly” fires within about a minute.' },
-  { type: 'errors', label: 'Checkout errors', hint: '60% of checkouts fail for 5 min. “Checkout errors spike” fires.' },
-  { type: 'outage', label: 'Outage', hint: 'Traffic drops to a third for 3 min. The anomaly rule fires on the drop.' },
+  { type: 'spike', label: 'Traffic spike', hint: '×4 traffic for 3 min. Opens the last hour; “Pageview traffic anomaly” fires within two minutes.' },
+  { type: 'errors', label: 'Checkout errors', hint: '60% of checkouts fail for 5 min. Opens Alerts; “Checkout errors spike” fires within a few minutes.' },
+  { type: 'outage', label: 'Outage', hint: 'Traffic drops to a third for 3 min. Opens the last hour; the anomaly rule fires on the drop.' },
 ];
 
 const LABEL: Record<IncidentWindow['type'], string> = { spike: 'Traffic spike', errors: 'Checkout errors', outage: 'Outage' };
@@ -96,7 +96,7 @@ export function DemoBar({ controller }: { controller: DemoController }) {
             </div>
             {incident && (
               <p className="demo-hint" role="status">
-                {LABEL[incident.type]} running, {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left. Watch the live panel, then the alert toast.
+                {LABEL[incident.type]} running, {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left. Watch the charts, then the alert toast.
               </p>
             )}
           </div>

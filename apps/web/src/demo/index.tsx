@@ -107,6 +107,14 @@ export async function installDemo(queryClient: QueryClient): Promise<void> {
       });
       for (const incident of windows) void engine.call('incident', { incident });
       void queryClient.invalidateQueries({ queryKey: ['annotations'] });
+      // Show it where it is visible soonest: traffic changes in the overview's 1-minute
+      // buckets (a 24h chart only shows them once the 5-minute bucket closes), checkout
+      // errors in the rule's value on the alerts page.
+      const target = `${import.meta.env.BASE_URL}p/1/${type === 'errors' ? 'alerts' : 'overview?range=1h'}`;
+      if (window.location.pathname + window.location.search !== target) {
+        window.history.pushState(null, '', target);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      }
     },
     reset: () => {
       DemoStore.clear();
