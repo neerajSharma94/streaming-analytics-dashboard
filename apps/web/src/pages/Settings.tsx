@@ -29,7 +29,8 @@ export function Settings() {
   const [projectName, setProjectName] = useState('');
   const [created, setCreated] = useState<{ id: number; key: string } | null>(null);
   const navigate = useNavigate();
-  const ingestUrl = `${window.location.protocol}//${window.location.hostname}:8400/v1/batch`;
+  // The demo has no ingest server: show the address of a locally running stack.
+  const ingestUrl = import.meta.env.VITE_DEMO === '1' ? 'http://localhost:8400/v1/batch' : `${window.location.protocol}//${window.location.hostname}:8400/v1/batch`;
 
   return (
     <>

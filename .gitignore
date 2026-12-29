@@ -1,10 +1,13 @@
 node_modules/
 dist/
+dist-demo/
 coverage/
 .env
 .env.*
 !.env.example
+!apps/web/.env.demo
 playwright-report/
+playwright-report-demo/
 test-results/
 *.log
 .DS_Store

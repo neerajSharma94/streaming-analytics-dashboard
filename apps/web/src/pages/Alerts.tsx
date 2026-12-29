@@ -251,7 +251,14 @@ export function Alerts() {
 
   return (
     <>
-      <PageHeader title="Alerts" description="Threshold and z-score anomaly rules, evaluated every 30 seconds on the minute rollups.">
+      <PageHeader
+        title="Alerts"
+        description={
+          import.meta.env.VITE_DEMO === '1'
+            ? 'Threshold and z-score anomaly rules, evaluated every 10 seconds (in your browser) on the minute rollups.'
+            : 'Threshold and z-score anomaly rules, evaluated every 30 seconds on the minute rollups.'
+        }
+      >
         {owner && (
           <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
             New alert

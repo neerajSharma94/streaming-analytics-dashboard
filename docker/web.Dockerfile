@@ -14,6 +14,8 @@ COPY apps/web/package.json apps/web/
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
+# The web app type-checks the demo mode, which reuses the generator's traffic model.
+COPY apps/generator/src apps/generator/src
 COPY apps/web apps/web
 RUN npm run build -w @driftline/web
 

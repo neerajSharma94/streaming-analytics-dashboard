@@ -16,12 +16,18 @@ const queryClient = new QueryClient({
   },
 });
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <App />
-      </QueryClientProvider>
-    </ThemeProvider>
-  </StrictMode>,
-);
+const render = () =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <App />
+        </QueryClientProvider>
+      </ThemeProvider>
+    </StrictMode>,
+  );
+
+// Demo builds (VITE_DEMO=1) install an in-browser backend first; in normal
+// builds this branch is constant-folded away along with the demo chunk.
+if (import.meta.env.VITE_DEMO === '1') void import('./demo').then((m) => m.installDemo(queryClient)).then(render);
+else render();

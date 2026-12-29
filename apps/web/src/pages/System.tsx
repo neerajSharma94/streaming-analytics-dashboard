@@ -24,7 +24,13 @@ export function System() {
 
   return (
     <>
-      <PageHeader title="System health" description="Scraped every 5 s from each service’s Prometheus /metrics endpoint, plus live Redis stream stats." />
+      {import.meta.env.VITE_DEMO === '1' ? (
+        <PageHeader title="System health" description="Simulated for the live demo: there is no Redis or Prometheus in your browser. Throughput follows the simulated traffic; lag, DLQ and latencies are synthetic. The full stack scrapes each service’s /metrics endpoint every 5 s.">
+          <StatusBadge status="warning" label="Simulated" />
+        </PageHeader>
+      ) : (
+        <PageHeader title="System health" description="Scraped every 5 s from each service’s Prometheus /metrics endpoint, plus live Redis stream stats." />
+      )}
       <ErrorNote error={q.error} />
       <div className="services-row">
         {(h?.services ?? []).map((s) => (
