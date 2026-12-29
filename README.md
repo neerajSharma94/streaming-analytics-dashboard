@@ -4,7 +4,9 @@
 
 ![Driftline overview: live counters pushed over SSE, period-over-period stats, and 24 hours of traffic against the previous period](docs/screenshots/overview.png)
 
-[![CI](https://github.com/neerajSharma94/streaming-analytics-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/neerajSharma94/streaming-analytics-dashboard/actions/workflows/ci.yml)
+[![CI](https://github.com/neerajSharma94/streaming-analytics-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/neerajSharma94/streaming-analytics-dashboard/actions/workflows/ci.yml) [![Live demo](https://img.shields.io/badge/live_demo-GitHub_Pages-1f6feb)](https://neerajsharma94.github.io/streaming-analytics-dashboard/)
+
+**[Try the live demo](https://neerajsharma94.github.io/streaming-analytics-dashboard/)**: the real UI with simulated traffic, running entirely in your browser. No sign-up, nothing to install. [What the demo simulates](#live-demo).
 
 TypeScript (strict) monorepo · Fastify 5 · Redis 8 Streams · TimescaleDB 2.32 (PostgreSQL 17) · React 19 + Vite 8 · uPlot · Web Workers · Playwright
 
@@ -134,6 +136,28 @@ node loadtest/ingest.mjs --connections 4 --duration 30
 node loadtest/queries.mjs --runs 20
 ```
 
+## Live demo
+
+**[https://neerajsharma94.github.io/streaming-analytics-dashboard/](https://neerajsharma94.github.io/streaming-analytics-dashboard/)**
+
+This is the real web app built with a separate demo flag (`npm run build:demo -w @driftline/web`), with the backend replaced by a mock that runs in your browser. You are signed in as the demo analyst straight away. The **Demo controls** button at the bottom of the page switches between the owner and viewer roles, triggers an incident (a traffic spike, checkout errors or an outage) and resets your changes. The normal build and the Docker stack do not include any of this code.
+
+### What the demo simulates
+
+Real, the same code as the full stack:
+- **The UI.** Every screen, chart, hook and Web Worker is the same code; demo mode only changes a few labels, such as "Simulated" on System health. Only `fetch` and `EventSource` are swapped for an in-browser adapter that answers the same API routes with the same response shapes and role checks (a viewer gets `403` on writes). Live numbers arrive once a second through the same client code the SSE stream uses.
+- **The traffic.** Sessions come from the traffic generator in `apps/generator` (page flows, the checkout funnel, returning users, the daily curve, incidents). Live events pass through the same zod schema and enrichment as ingest (`packages/shared`).
+- **The alert logic.** Threshold and z-score rules are evaluated with the shared rule engine and state machine, every 10 seconds instead of 30. Triggering an incident makes the matching rule fire, with a toast and a history entry.
+
+Simulated:
+- **No servers.** There is no Redis, TimescaleDB or Node service. A Web Worker generates the traffic and answers queries from in-memory arrays.
+- **History.** Raw events (event explorer, sessions, live tail, breakdowns) cover the last 24 hours plus whatever arrives while the page is open. Older time series and breakdowns use per-minute and per-hour counts synthesised from the same traffic model. Funnels and retention over more than 24 hours run on a 1-in-10 sample of users, scaled up, so they are estimates.
+- **System health.** The ingest rate follows the simulated traffic, but consumer lag, pending counts, DLQ size and query latency are made up. The page is labelled "Simulated".
+- **Side effects.** Webhooks are not sent (deliveries are recorded as simulated), and API keys you create cannot send events.
+- **Persistence.** Your changes (alert rules, dashboards, share links, annotations, keys, role) are saved in `localStorage`. The traffic is regenerated on each visit, so the history differs from one visit to the next. "Reset demo data" puts everything back to the defaults.
+
+To see the real pipeline, run the full stack below.
+
 ## Quick start
 
 Requirements: Docker with Compose, and Node 24 (only for the generator, tests and load tests outside Docker).
@@ -179,21 +203,23 @@ npm run generate -- --backfill-days 7 --rate 2
 | Component (Vitest + Testing Library + MSW) | 18 | Worker tasks (sort/filter, CSV escaping, LTTB downsampling, retention matrix), UI primitives, the funnel builder and login flows against mocked API responses |
 | Integration (real Redis + TimescaleDB) | 54 | Consumer groups: crash, reclaim, redelivery count, DLQ, idempotency, data-error isolation, trimming. Continuous-aggregate correctness against raw counts. Ingest auth, validation, rate limiting and backpressure. Alert evaluation, cooldowns and webhook retries. API: auth, roles, share-link scoping, exact time series, breakdown, funnel, retention and pagination results, CSV export, SSE fan-out |
 | End-to-end (Playwright) | 5 | Live counters update while the generator sends traffic; live tail; create an alert rule and watch it fire; every screen renders; share link opens read-only without a session |
+| Demo smoke (Playwright) | 3 | The static GitHub Pages build under its base path: automatic sign-in, every screen with no console errors, deep-link reload, persistence, role switch, reset, and a triggered incident firing an alert |
 
 ```bash
 npm run lint && npm run typecheck
 npm run test:unit
 npm run infra:up && npm run test:integration   # uses database driftline_test and Redis db 1
 docker compose up -d --wait && npm run test:e2e  # PW_CHANNEL=chrome to use installed Chrome
+npm run build:demo -w @driftline/web && npm run test:demo   # static demo, served by vite preview on :3401
 ```
 
-CI (GitHub Actions) runs lint, typecheck, unit and component tests, and the build, then the integration tests against TimescaleDB and Redis service containers. A third job builds every Docker image, starts the full Compose stack and runs the Playwright suite against it.
+CI (GitHub Actions) runs lint, typecheck, unit and component tests, and the build, then the integration tests against TimescaleDB and Redis service containers. A third job builds every Docker image, starts the full Compose stack and runs the Playwright suite against it. A fourth builds the static demo and runs its smoke test. On every push to `main`, the Pages workflow builds the demo, runs the same smoke test and deploys it to GitHub Pages.
 
 ## Project layout
 
 ```
 apps/
-  ingest/      processor/   api/   alerts/   generator/   web/
+  ingest/      processor/   api/   alerts/   generator/   web/ (src/demo: in-browser backend for the live demo)
 packages/
   shared/      db/ (migrations/)   node-kit/
 docker/        Dockerfiles + nginx config
