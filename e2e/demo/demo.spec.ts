@@ -85,3 +85,24 @@ test('a triggered traffic spike fires the anomaly alert', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.locator('.toast').filter({ hasText: 'Alert: Pageview traffic anomaly' }).first()).toBeVisible({ timeout: 150_000 });
 });
+
+test('a share link opens the dashboard read-only in another browser', async ({ page, browser }) => {
+  await openDemo(page);
+  await page.getByRole('link', { name: 'Dashboards' }).first().click();
+  await page.getByRole('link', { name: /Growth overview/ }).click();
+  await page.getByRole('button', { name: /^Share(d)?$/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Share dashboard' });
+  const create = dialog.getByRole('button', { name: 'Create share link' });
+  if (await create.isVisible()) await create.click();
+  const url = await dialog.getByLabel('Share link').inputValue();
+  expect(url).toMatch(/\/streaming-analytics-dashboard\/share\//);
+
+  // A fresh context has none of this browser's saved state.
+  const other = await browser.newContext();
+  const shared = await other.newPage();
+  await shared.goto(url);
+  await expect(shared.getByRole('heading', { name: 'Growth overview' })).toBeVisible();
+  await expect(shared.locator('.time-chart canvas').first()).toBeVisible();
+  await expect(shared.getByRole('link', { name: 'Settings' })).toHaveCount(0);
+  await other.close();
+});
