@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
-import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import type { Logger } from 'pino';
 import type { Redis } from '@driftline/node-kit';
 import {
@@ -49,10 +49,12 @@ export async function buildIngestApp(deps: IngestDeps): Promise<FastifyInstance>
   const { config, redis, metrics } = deps;
   const now = deps.now ?? Date.now;
   const app = Fastify({
-    ...(typeof deps.logger === 'object' ? { loggerInstance: deps.logger } : { logger: deps.logger ?? false }),
+    ...(typeof deps.logger === 'object'
+      ? { loggerInstance: deps.logger as FastifyBaseLogger }
+      : { logger: deps.logger ?? false }),
     bodyLimit: LIMITS.maxBatchBytes,
     trustProxy: true,
-    disableRequestLogging: true,
+    logController: new LogController({ disableRequestLogging: true }),
   });
 
   await app.register(cors, { origin: true, methods: ['POST', 'OPTIONS'], maxAge: 86_400 });
