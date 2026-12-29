@@ -39,8 +39,10 @@ export function Retention() {
 
   const cohorts = ret.data?.cohorts ?? [];
   const periods = Math.min(view?.maxPeriods ?? 0, period === 'day' ? 31 : 13);
-  // Scale colors to the strongest non-trivial retention so the gradient isn't eaten by period 0's 100%.
-  const max = Math.max(0.05, ...(view?.rates.flatMap((r) => r.slice(1).filter((v): v is number => v !== null)) ?? [0]));
+  // Scale colors to the 95th percentile of later-period retention, so neither
+  // period 0's 100% nor one outlier cohort washes out the rest of the gradient.
+  const later = (view?.rates.flatMap((r) => r.slice(1).filter((v): v is number => v !== null && v > 0)) ?? []).sort((a, b) => a - b);
+  const max = Math.max(0.02, later[Math.floor(later.length * 0.95)] ?? 0);
   const totalUsers = cohorts.reduce((s, c) => s + c.size, 0);
 
   return (

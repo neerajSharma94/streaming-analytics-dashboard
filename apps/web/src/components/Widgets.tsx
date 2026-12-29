@@ -4,25 +4,28 @@ import { useAnnotations, useBreakdown, useFunnel, useOverview, useTimeseries, ty
 import { useLive } from '../live/LiveProvider';
 import { countryName, eventLabel, flag, full, num, pct } from '../lib/format';
 import { TimeChart, type ChartSeries } from './TimeChart';
-import { BarList, Card } from './ui';
+import { BarList, Card, Delta, Sparkline } from './ui';
 
 function KpiWidget({ w, pid, range }: { w: Extract<Widget, { type: 'kpi' }>; pid: number; range: Range }) {
   const needsSeries = w.metric === 'events';
-  const ts = useTimeseries(pid, range, { metric: 'events', events: w.event ? [w.event] : [] });
+  // Event counts come with the previous period, so any event gets a delta.
+  const ts = useTimeseries(pid, range, { metric: 'events', events: w.event ? [w.event] : [], compare: needsSeries });
   const ov = useOverview(pid, range);
   const bd = useBreakdown(pid, range, { dimension: 'event', limit: 200 });
   let value: number | undefined;
   let change: number | null | undefined;
-  if (needsSeries) value = ts.data?.series[0]?.values.reduce((a, b) => a + b, 0);
-  else if (w.metric === 'sessions') {
+  const sum = (v: number[] | undefined) => v?.reduce((a, b) => a + b, 0);
+  if (needsSeries) {
+    value = sum(ts.data?.series[0]?.values);
+    const prev = sum(ts.data?.previous?.[0]?.values);
+    change = value !== undefined && prev ? ((value - prev) / prev) * 100 : null;
+  } else if (w.metric === 'sessions') {
     value = ov.data?.current.sessions;
     change = ov.data?.change.sessions;
   } else if (!w.event) {
     value = ov.data?.current.visitors;
     change = ov.data?.change.visitors;
   } else value = bd.data?.rows.find((r) => r.key === w.event)?.users ?? 0;
-  if (needsSeries && w.event === '$pageview') change = ov.data?.change.pageviews;
-  if (needsSeries && !w.event) change = ov.data?.change.events;
   const trend = ts.data?.series[0]?.values;
   return (
     <Card className="widget widget-kpi" loading={ts.isFetching || ov.isFetching}>
@@ -30,24 +33,10 @@ function KpiWidget({ w, pid, range }: { w: Extract<Widget, { type: 'kpi' }>; pid
         <div className="stat-label">{w.title}</div>
         <div className="stat-value">{num(value)}</div>
         <div className="stat-foot">
-          {change !== undefined && change !== null && (
-            <span className={`delta ${Math.abs(change) < 0.5 ? 'delta-flat' : change > 0 ? 'delta-good' : 'delta-bad'}`}>
-              {change > 0 ? '↑' : change < 0 ? '↓' : '→'} {Math.abs(change).toFixed(1)}%
-            </span>
-          )}
+          {change !== undefined && <Delta change={change} />}
           <span className="stat-hint">{w.event ? eventLabel(w.event) : w.metric}</span>
         </div>
-        {needsSeries && trend && trend.length > 1 && (
-          <svg className="sparkline stat-spark" viewBox={`0 0 ${trend.length} 28`} preserveAspectRatio="none" aria-hidden="true">
-            <polyline
-              points={trend.map((v, i) => `${i},${28 - 3 - (v / Math.max(1, ...trend)) * 22}`).join(' ')}
-              fill="none"
-              stroke="var(--text-tertiary)"
-              strokeWidth="1.5"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-        )}
+        {needsSeries && trend && trend.length > 1 && <Sparkline values={trend} className="stat-spark" />}
       </div>
     </Card>
   );

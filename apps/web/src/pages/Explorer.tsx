@@ -10,7 +10,7 @@ import { TimeRangePicker } from '../components/TimeRangePicker';
 import { Card, ErrorNote, EventInput } from '../components/ui';
 import { VirtualTable, type Column } from '../components/VirtualTable';
 import { useLive } from '../live/LiveProvider';
-import { eventLabel, flag, full, timeOnly, dayLabel } from '../lib/format';
+import { capitalize, dayLabel, eventLabel, flag, full, timeOnly } from '../lib/format';
 import { useTimeRange } from '../lib/time';
 
 type Row = (EventRow | LiveTailEvent) & { live?: boolean };
@@ -82,7 +82,7 @@ export function Explorer() {
     { key: 'path', header: 'Path', width: 'minmax(140px, 1.4fr)', render: (r) => <span className="mono cell-key">{r.path ?? '—'}</span> },
     { key: 'user', header: 'User', width: 'minmax(120px, 1fr)', render: (r) => <span className="mono cell-key">{r.distinctId}</span> },
     { key: 'country', header: 'Country', width: '80px', render: (r) => <span title={r.country ?? ''}>{flag(r.country)} {r.country ?? ''}</span> },
-    { key: 'device', header: 'Device', width: '150px', render: (r) => <span className="muted">{r.device} · {r.browser}</span> },
+    { key: 'device', header: 'Device', width: '150px', render: (r) => <span className="muted">{capitalize(r.device)} · {r.browser}</span> },
   ];
 
   const csvHref = `/api/projects/${pid}/events.csv${qs({ ...params })}`;

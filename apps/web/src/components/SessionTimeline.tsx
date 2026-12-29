@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { EventRow, SessionTimeline as Timeline } from '@driftline/shared';
 import { useSession } from '../api/hooks';
-import { countryName, dateTime, duration, eventLabel, flag, timeOnly } from '../lib/format';
+import { capitalize, countryName, dateTime, duration, eventLabel, flag, timeOnly } from '../lib/format';
 import { Drawer, ErrorNote } from './ui';
 
 const SPEEDS = [1, 4, 16] as const;
@@ -180,7 +180,7 @@ export function SessionDrawer({ projectId, sessionId, onClose }: { projectId: nu
             <div>
               <dt>Device</dt>
               <dd>
-                {s.device} · {s.browser} · {s.os}
+                {capitalize(s.device)} · {s.browser} · {s.os}
               </dd>
             </div>
             <div>

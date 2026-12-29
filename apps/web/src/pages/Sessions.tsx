@@ -6,7 +6,7 @@ import { SessionDrawer } from '../components/SessionTimeline';
 import { TimeRangePicker } from '../components/TimeRangePicker';
 import { Card, ErrorNote } from '../components/ui';
 import { VirtualTable, type Column } from '../components/VirtualTable';
-import { duration, flag, relative } from '../lib/format';
+import { capitalize, duration, flag, relative } from '../lib/format';
 import { useTimeRange } from '../lib/time';
 
 export function Sessions() {
@@ -33,7 +33,7 @@ export function Sessions() {
     { key: 'pages', header: 'Pages', width: '70px', align: 'right', render: (s) => s.pageviews },
     { key: 'dur', header: 'Duration', width: '90px', align: 'right', render: (s) => duration(s.durationSeconds) },
     { key: 'src', header: 'Source', width: 'minmax(110px, 1fr)', render: (s) => <span className="cell-key">{s.referrer ?? '(direct)'}</span> },
-    { key: 'geo', header: '', width: '70px', render: (s) => `${flag(s.country)} ${s.device ?? ''}`.trim() },
+    { key: 'geo', header: '', width: '70px', render: (s) => `${flag(s.country)} ${capitalize(s.device)}`.trim() },
   ];
 
   return (

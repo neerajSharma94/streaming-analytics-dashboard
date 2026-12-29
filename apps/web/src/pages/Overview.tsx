@@ -6,7 +6,7 @@ import { ChartLegend, SeriesTable, TimeChart, type ChartSeries } from '../compon
 import { TimeRangePicker } from '../components/TimeRangePicker';
 import { BarList, Card, ErrorNote, Segmented, StatTile } from '../components/ui';
 import { useLive } from '../live/LiveProvider';
-import { countryName, duration, eventLabel, flag, full, num, pct } from '../lib/format';
+import { capitalize, countryName, duration, eventLabel, flag, full, num, pct } from '../lib/format';
 import { useTimeRange } from '../lib/time';
 
 type Metric = 'pageviews' | 'visitors' | 'sessions' | 'events';
@@ -159,7 +159,7 @@ export function Overview() {
           />
         </Card>
         <Card title="Devices" loading={devices.isFetching}>
-          <BarList items={(devices.data?.rows ?? []).map((r) => ({ key: r.key, label: r.key[0]!.toUpperCase() + r.key.slice(1), value: r.events }))} total={devices.data?.totalEvents} />
+          <BarList items={(devices.data?.rows ?? []).map((r) => ({ key: r.key, label: capitalize(r.key), value: r.events }))} total={devices.data?.totalEvents} />
         </Card>
         <Card title="Browsers" loading={browsers.isFetching}>
           <BarList items={(browsers.data?.rows ?? []).map((r) => ({ key: r.key, label: r.key, value: r.events }))} total={browsers.data?.totalEvents} />

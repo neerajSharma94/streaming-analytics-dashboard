@@ -48,6 +48,8 @@ const ANNOTATION_GLYPH: Record<Annotation['kind'], string> = { deploy: '▲', in
  * series, optional dashed reference line, annotation markers, and drag-to-zoom.
  * Colors come from CSS variables so light/dark each use their own validated steps.
  */
+const Y_INCRS = [1, 2, 5].flatMap((m) => [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8].map((p) => m * p)).sort((a, b) => a - b);
+
 export function TimeChart({
   timestamps,
   series,
@@ -132,6 +134,9 @@ export function TimeChart({
           size: 52,
           grid: { stroke: grid, width: 1 },
           ticks: { show: false },
+          // Whole-number steps only: every series here is a count, a rate or
+          // milliseconds, and fractional ticks would round to duplicate labels.
+          incrs: Y_INCRS,
           values: (_u, vals) => vals.map((v) => yFormat(v)),
         },
       ],

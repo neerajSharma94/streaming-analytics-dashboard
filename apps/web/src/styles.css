@@ -459,6 +459,7 @@ select.input {
 }
 .segmented {
   display: inline-flex;
+  align-self: flex-start;
   padding: 2px;
   border-radius: 8px;
   background: var(--surface-2);
@@ -684,8 +685,9 @@ select.input {
 }
 .stat-foot {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
   margin-top: 4px;
   font-size: 12px;
   min-height: 18px;
@@ -702,6 +704,7 @@ select.input {
 }
 .delta {
   font-weight: 600;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .delta-good {

@@ -25,6 +25,7 @@ export function signedPct(change: number | null | undefined): string {
 
 export function duration(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return '—';
+  if (seconds === 0) return '0s';
   if (seconds < 1) return `${Math.round(seconds * 1000)}ms`;
   if (seconds < 60) return `${seconds.toFixed(seconds < 10 ? 1 : 0)}s`;
   const m = Math.floor(seconds / 60);
@@ -78,4 +79,8 @@ export function flag(code: string | null): string {
 
 export function eventLabel(name: string): string {
   return name === '$pageview' ? 'Pageview' : name === '$identify' ? 'Identify' : name;
+}
+
+export function capitalize(s: string | null | undefined): string {
+  return s ? s[0]!.toUpperCase() + s.slice(1) : '';
 }
