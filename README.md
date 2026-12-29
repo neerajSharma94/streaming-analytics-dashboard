@@ -153,7 +153,7 @@ Simulated:
 - **No servers.** There is no Redis, TimescaleDB or Node service. A Web Worker generates the traffic and answers queries from in-memory arrays.
 - **History.** Raw events (event explorer, sessions, live tail, breakdowns) cover the last 24 hours plus whatever arrives while the page is open. Older time series and breakdowns use per-minute and per-hour counts synthesised from the same traffic model. Funnels and retention over more than 24 hours run on a 1-in-10 sample of users, scaled up, so they are estimates.
 - **System health.** The ingest rate follows the simulated traffic, but consumer lag, pending counts, DLQ size and query latency are made up. The page is labelled "Simulated".
-- **Side effects.** Webhooks are not sent (deliveries are recorded as simulated), and API keys you create cannot send events.
+- **Side effects.** Webhooks are not sent (deliveries are recorded as simulated), and API keys you create cannot send events. With no server to look links up, a share link carries the dashboard itself: it opens in any browser, but shows the dashboard as it was when shared, and revoking it only works in your browser.
 - **Persistence.** Your changes (alert rules, dashboards, share links, annotations, keys, role) are saved in `localStorage`. The traffic is regenerated on each visit, so the history differs from one visit to the next. "Reset demo data" puts everything back to the defaults.
 
 To see the real pipeline, run the full stack below.
@@ -203,7 +203,7 @@ npm run generate -- --backfill-days 7 --rate 2
 | Component (Vitest + Testing Library + MSW) | 18 | Worker tasks (sort/filter, CSV escaping, LTTB downsampling, retention matrix), UI primitives, the funnel builder and login flows against mocked API responses |
 | Integration (real Redis + TimescaleDB) | 54 | Consumer groups: crash, reclaim, redelivery count, DLQ, idempotency, data-error isolation, trimming. Continuous-aggregate correctness against raw counts. Ingest auth, validation, rate limiting and backpressure. Alert evaluation, cooldowns and webhook retries. API: auth, roles, share-link scoping, exact time series, breakdown, funnel, retention and pagination results, CSV export, SSE fan-out |
 | End-to-end (Playwright) | 5 | Live counters update while the generator sends traffic; live tail; create an alert rule and watch it fire; every screen renders; share link opens read-only without a session |
-| Demo smoke (Playwright) | 3 | The static GitHub Pages build under its base path: automatic sign-in, every screen with no console errors, deep-link reload, persistence, role switch, reset, and a triggered incident firing an alert |
+| Demo smoke (Playwright) | 4 | The static GitHub Pages build under its base path: automatic sign-in, every screen with no console errors, deep-link reload, persistence, role switch, reset, a triggered incident firing an alert, and a share link opening in another browser |
 
 ```bash
 npm run lint && npm run typecheck
