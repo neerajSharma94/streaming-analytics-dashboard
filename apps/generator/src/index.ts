@@ -12,9 +12,10 @@ const { values: args } = parseArgs({
     'storefront-key': { type: 'string', default: process.env.DEMO_STOREFRONT_KEY ?? 'dl_live_demo_storefront_local_only' },
     'docs-key': { type: 'string', default: process.env.DEMO_DOCS_KEY ?? 'dl_live_demo_docs_local_only' },
     profiles: { type: 'string', default: 'storefront,docs' },
-    rate: { type: 'string', default: process.env.GENERATOR_RATE ?? '40' },
-    'backfill-days': { type: 'string', default: '0' },
-    'backfill-rate': { type: 'string', default: '1.5' },
+    rate: { type: 'string', default: process.env.GENERATOR_RATE ?? '2' },
+    'backfill-days': { type: 'string', default: process.env.GENERATOR_BACKFILL_DAYS ?? '0' },
+    // Defaults to the live rate so history and live traffic line up on one chart.
+    'backfill-rate': { type: 'string', default: process.env.GENERATOR_BACKFILL_RATE },
     duration: { type: 'string' },
     batch: { type: 'string', default: '100' },
     concurrency: { type: 'string', default: '8' },
@@ -72,10 +73,10 @@ const backfillDays = Number(args['backfill-days']);
 if (backfillDays > 0) {
   const to = Date.now();
   const from = to - backfillDays * 86_400_000;
-  log(`backfilling ${backfillDays} days at ~${args['backfill-rate']} events/s per project (peak)...`);
+  log(`backfilling ${backfillDays} days at ~${args['backfill-rate'] ?? rate} events/s per project (peak)...`);
   const started = Date.now();
   const n = await runBackfill(
-    targets.map((t) => ({ ...t, backfillRate: Number(args['backfill-rate']) * share[t.sim.profile.name] })),
+    targets.map((t) => ({ ...t, backfillRate: Number(args['backfill-rate'] ?? rate) * share[t.sim.profile.name] })),
     sender,
     rng,
     from,

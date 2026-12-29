@@ -1,18 +1,29 @@
 name: sad
 
+# Everything runs inside Docker's ~8 GB budget on a laptop shared with other
+# workloads, so every container has a memory limit. Host ports: web 3400,
+# ingest 8400, api 8401, TimescaleDB 5436, Redis 6382, metrics 9400-9405.
+
 x-node-service: &node-service
   restart: unless-stopped
+  init: true
   environment: &node-env
     DATABASE_URL: postgres://driftline:driftline@timescaledb:5432/driftline
     REDIS_URL: redis://redis:6379
     LOG_LEVEL: info
-  depends_on:
+  depends_on: &node-deps
     timescaledb:
       condition: service_healthy
     redis:
       condition: service_healthy
     migrate:
       condition: service_completed_successfully
+
+x-processor: &processor
+  <<: *node-service
+  image: sad-processor
+  build: { context: ., dockerfile: docker/node.Dockerfile, args: { SERVICE: processor } }
+  mem_limit: 256m
 
 services:
   timescaledb:
@@ -49,6 +60,105 @@ services:
       interval: 3s
       timeout: 3s
       retries: 30
+
+  migrate:
+    image: sad-api
+    build: { context: ., dockerfile: docker/node.Dockerfile, args: { SERVICE: api } }
+    container_name: sad-migrate
+    command: ["node", "migrate.js"]
+    environment:
+      <<: *node-env
+      SEED_DEMO: "${SEED_DEMO:-true}"
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+    mem_limit: 192m
+
+  ingest:
+    <<: *node-service
+    image: sad-ingest
+    build: { context: ., dockerfile: docker/node.Dockerfile, args: { SERVICE: ingest } }
+    container_name: sad-ingest
+    ports: ["8400:8400", "9400:9400"]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8400/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Two consumers in one Redis consumer group: entries are split between them,
+  # and either one reclaims the other's pending entries if it dies.
+  processor-1:
+    <<: *processor
+    container_name: sad-processor-1
+    environment: { <<: *node-env, PROCESSOR_CONSUMER_NAME: processor-1 }
+    ports: ["9401:9401"]
+
+  processor-2:
+    <<: *processor
+    container_name: sad-processor-2
+    environment: { <<: *node-env, PROCESSOR_CONSUMER_NAME: processor-2 }
+
+  api:
+    <<: *node-service
+    image: sad-api
+    build: { context: ., dockerfile: docker/node.Dockerfile, args: { SERVICE: api } }
+    container_name: sad-api
+    environment:
+      <<: *node-env
+      SESSION_SECRET: "${SESSION_SECRET:-dev-only-session-secret-change-me-please-32+chars}"
+      INGEST_METRICS_URL: http://ingest:9400/metrics
+      PROCESSOR_METRICS_URL: http://processor-1:9401/metrics,http://processor-2:9401/metrics
+      ALERTS_METRICS_URL: http://alerts:9403/metrics
+    ports: ["8401:8401", "9402:9402"]
+    mem_limit: 320m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8401/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  alerts:
+    <<: *node-service
+    image: sad-alerts
+    build: { context: ., dockerfile: docker/node.Dockerfile, args: { SERVICE: alerts } }
+    container_name: sad-alerts
+    environment:
+      <<: *node-env
+      ALERTS_INTERVAL_MS: "${ALERTS_INTERVAL_MS:-30000}"
+      WEBHOOK_SIGNING_SECRET: "${WEBHOOK_SIGNING_SECRET:-dev-only-webhook-secret}"
+    ports: ["9403:9403"]
+    mem_limit: 192m
+
+  web:
+    image: sad-web
+    build: { context: ., dockerfile: docker/web.Dockerfile }
+    container_name: sad-web
+    restart: unless-stopped
+    ports: ["3400:80"]
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 64m
+
+  # Demo traffic: `docker compose --profile demo up -d` (backfills a week first).
+  generator:
+    image: sad-generator
+    build: { context: ., dockerfile: docker/node.Dockerfile, args: { SERVICE: generator } }
+    container_name: sad-generator
+    profiles: [demo]
+    restart: "no" # a restart would backfill again
+    init: true
+    environment:
+      INGEST_URL: http://ingest:8400
+      GENERATOR_RATE: "${GENERATOR_RATE:-2}"
+      GENERATOR_BACKFILL_DAYS: "${GENERATOR_BACKFILL_DAYS:-7}"
+    ports: ["9405:9405"]
+    depends_on:
+      ingest:
+        condition: service_healthy
+    mem_limit: 256m
 
 volumes:
   timescale-data:

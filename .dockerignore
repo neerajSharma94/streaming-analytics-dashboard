@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+.git
+.github
+docs
+e2e
+playwright-report
+test-results
+loadtest/results
+**/*.log
+.env
+.env.*
+!.env.example
