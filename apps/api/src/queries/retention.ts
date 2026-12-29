@@ -67,8 +67,9 @@ export async function retention(q: QueryRunner, p: RetentionParams): Promise<Ret
 
   const step = PERIOD_MS[p.period];
   const cohorts: RetentionCohort[] = sizes.map((s) => {
-    // Periods that haven't started yet are omitted (rendered as blank, not 0%).
-    const periods = Math.max(1, Math.floor((p.to - s.cohort) / step) + 1);
+    // Periods that start at or after `to` are omitted (rendered as blank, not 0%);
+    // a period cut short by `to` (e.g. today) is included.
+    const periods = Math.max(1, Math.ceil((p.to - s.cohort) / step));
     return { start: s.cohort, size: s.size, retained: new Array<number>(periods).fill(0) };
   });
   const byStart = new Map(cohorts.map((c) => [c.start, c]));
