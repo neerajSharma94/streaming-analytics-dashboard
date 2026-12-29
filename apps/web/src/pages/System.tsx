@@ -44,7 +44,11 @@ export function System() {
         <StatTile label="Processor throughput" value={`${num(h?.processor.ratePerSec)}/s`} hint={`p95 write ${ms(h?.processor.p95BatchMs)}`} />
         <StatTile label="Consumer lag" value={full(lagNow)} hint={`${full(h?.stream.pending)} pending ack`} />
         <StatTile label="Dead-letter queue" value={full(h?.stream.dlqLength)} hint={`${full(h?.processor.deadLetteredTotal)} since start`} />
-        <StatTile label="p95 query latency" value={ms(h?.api.p95QueryMs)} hint={`p50 ${ms(h?.api.p50QueryMs)} · last minute`} />
+        <StatTile
+          label="p95 query latency"
+          value={ms(h?.api.p95QueryMs)}
+          hint={h?.api.p95QueryMs == null ? 'no analytics queries in the last minute' : `p50 ${ms(h?.api.p50QueryMs)} · last minute`}
+        />
         <StatTile label="Live connections" value={full(h?.api.sseClients)} hint="SSE clients on this API" />
       </div>
       <div className="grid cols-2">

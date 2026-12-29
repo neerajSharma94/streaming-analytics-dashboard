@@ -26,7 +26,7 @@ const storefrontRules: AlertRuleInput[] = [
     name: 'Checkout errors spike',
     metric: { type: 'event_count', event: 'checkout_error' },
     windowMinutes: 5,
-    condition: { kind: 'threshold', comparator: 'gt', value: 25 },
+    condition: { kind: 'threshold', comparator: 'gt', value: 3 },
     cooldownMinutes: 10,
   },
   {
