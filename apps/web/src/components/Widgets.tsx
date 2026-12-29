@@ -43,7 +43,7 @@ function KpiWidget({ w, pid, range }: { w: Extract<Widget, { type: 'kpi' }>; pid
 }
 
 function TimeseriesWidget({ w, pid, range }: { w: Extract<Widget, { type: 'timeseries' }>; pid: number; range: Range }) {
-  const ts = useTimeseries(pid, range, { metric: w.metric, events: w.event ? [w.event] : [] });
+  const ts = useTimeseries(pid, range, { metric: w.metric, events: w.event ? [w.event] : [], complete: true });
   const ann = useAnnotations(pid, range);
   const series = useMemo<ChartSeries[]>(() => [{ label: w.title, values: ts.data?.series[0]?.values ?? [], color: '--series-1', fill: true }], [ts.data, w.title]);
   return (

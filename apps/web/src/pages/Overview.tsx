@@ -71,6 +71,7 @@ export function Overview() {
     metric: metric === 'visitors' ? ('users' as const) : metric === 'sessions' ? ('sessions' as const) : ('events' as const),
     events: metric === 'pageviews' ? ['$pageview'] : [],
     compare,
+    complete: true,
   };
   const ts = useTimeseries(pid, range, tsOpts);
   const annotations = useAnnotations(pid, range);

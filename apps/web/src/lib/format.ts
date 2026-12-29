@@ -77,8 +77,9 @@ export function flag(code: string | null): string {
   return String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
 }
 
+/** Built-in events drop their `$` prefix so every label reads like a tracked event name (pageview, add_to_cart). */
 export function eventLabel(name: string): string {
-  return name === '$pageview' ? 'Pageview' : name === '$identify' ? 'Identify' : name;
+  return name === '$pageview' ? 'pageview' : name === '$identify' ? 'identify' : name;
 }
 
 export function capitalize(s: string | null | undefined): string {

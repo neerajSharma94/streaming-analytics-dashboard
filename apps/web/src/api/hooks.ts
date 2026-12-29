@@ -19,6 +19,7 @@ import type {
   TimeseriesResponse,
   User,
 } from '@driftline/shared';
+import { completeBuckets } from '../lib/series';
 import { api, qs } from './client';
 
 export interface Me {
@@ -92,7 +93,11 @@ export interface TimeseriesOpts {
   filter?: string;
   compare?: boolean;
   interval?: string;
+  /** Drop partial buckets at either end (for charts). */
+  complete?: boolean;
 }
+
+const selectComplete = (d: TimeseriesResponse) => completeBuckets(d);
 
 export function useTimeseries(pid: number, r: Range, o: TimeseriesOpts = {}) {
   return useQuery({
@@ -102,6 +107,8 @@ export function useTimeseries(pid: number, r: Range, o: TimeseriesOpts = {}) {
         `/projects/${pid}/timeseries${qs({ ...r, metric: o.metric, events: o.events?.join(','), filter: o.filter, compare: o.compare ? 1 : undefined, interval: o.interval })}`,
       ),
     ...keep,
+    // Charts hide buckets that are still filling (see completeBuckets); totals don't.
+    ...(o.complete ? { select: selectComplete } : {}),
   });
 }
 

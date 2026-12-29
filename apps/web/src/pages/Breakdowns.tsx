@@ -66,7 +66,7 @@ export function Breakdowns() {
   useEffect(() => setSelected(null), [dimension, event]);
 
   const filter = selected !== null && dimension !== 'event' ? `${dimension}:${selected}` : undefined;
-  const ts = useTimeseries(pid, range, { metric: 'events', ...(dimension === 'event' && selected ? { events: [selected] } : {}), ...(filter ? { filter } : {}) });
+  const ts = useTimeseries(pid, range, { metric: 'events', complete: true, ...(dimension === 'event' && selected ? { events: [selected] } : {}), ...(filter ? { filter } : {}) });
 
   const dimLabel = DIMENSIONS.find((d) => d.value === dimension)!.label;
   const columns = useMemo<Column<Row>[]>(
