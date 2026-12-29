@@ -80,7 +80,8 @@ const handlers: Record<string, (a: Args) => unknown> = {
   ruleWindows: (a) => Q.ruleWindows(world(a.pid), a.rule as Parameters<typeof Q.ruleWindows>[1], a.now as number, a.minWindows as number | undefined),
   /** Window series for many evaluation times at once (replaying rules over history). */
   ruleWindowsAt: (a) => (a.nows as number[]).map((now) => Q.ruleWindows(world(a.pid), a.rule as Parameters<typeof Q.ruleWindows>[1], now).windows),
-  system: () => system!.snapshot(Date.now(), subscribed.size),
+  // The visitor's own tab always holds a stream, even if this call beats its subscribe message.
+  system: () => system!.snapshot(Date.now(), Math.max(1, subscribed.size)),
   incident: (a) => {
     incidents.push(a.incident as IncidentWindow);
     return { ok: true };
