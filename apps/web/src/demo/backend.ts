@@ -54,6 +54,46 @@ function randomToken(bytes: number): string {
   return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+/*
+ * Share tokens carry the dashboard itself (base64url JSON plus a random suffix),
+ * because there is no server to look them up on: a link opened in another
+ * browser still renders. The owner's browser resolves the token from its own
+ * state first, so later edits show there; other browsers see the dashboard as
+ * it was when it was shared.
+ */
+const SHARE_PREFIX = 'v1.';
+
+function b64url(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function unb64url(text: string): string {
+  const bin = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
+  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+}
+
+function shareTokenFor(d: Dashboard): string {
+  const payload = { p: d.projectId, i: d.id, n: d.name, d: d.description, r: d.range, w: d.widgets };
+  return `${SHARE_PREFIX}${b64url(JSON.stringify(payload))}.${randomToken(6)}`;
+}
+
+function decodeShareToken(token: string): Dashboard | null {
+  if (!token.startsWith(SHARE_PREFIX)) return null;
+  try {
+    const body = token.slice(SHARE_PREFIX.length, token.lastIndexOf('.'));
+    const raw = JSON.parse(unb64url(body)) as { p: unknown; i: unknown; n: unknown; d: unknown; r: unknown; w: unknown };
+    const ids = z.object({ p: z.number().int().positive(), i: z.number().int().positive() }).parse(raw);
+    const input = dashboardInputSchema.parse({ name: raw.n, description: raw.d, range: raw.r, widgets: raw.w });
+    const at = iso(Date.now());
+    return { ...input, id: ids.i, projectId: ids.p, shareToken: token, createdAt: at, updatedAt: at };
+  } catch {
+    return null;
+  }
+}
+
 const pidOf = (params: Record<string, string>) => parse(z.object({ pid: z.coerce.number().int().positive() }), params).pid;
 const idOf = (params: Record<string, string>) => parse(z.object({ pid: z.coerce.number().int().positive(), id: z.coerce.number().int().positive() }), params);
 
@@ -83,9 +123,15 @@ export class DemoBackend {
     return DEMO_USER.id;
   }
 
+  /** The dashboard behind a share token: this browser's own, or the one encoded in the token. */
+  private sharedDashboard(token: string | undefined): Dashboard | null {
+    if (!token) return null;
+    const d = this.s.dashboards.find((x) => x.shareToken === token) ?? decodeShareToken(token);
+    return d && this.s.projects.some((p) => p.id === d.projectId) ? d : null;
+  }
+
   private shareAccess(req: Req): { projectId: number; dashboardId: number } | null {
-    if (!req.shareToken) return null;
-    const d = this.s.dashboards.find((x) => x.shareToken === req.shareToken);
+    const d = this.sharedDashboard(req.shareToken);
     return d ? { projectId: d.projectId, dashboardId: d.id } : null;
   }
 
@@ -199,7 +245,7 @@ export class DemoBackend {
       const { pid, id } = idOf(p);
       const access = this.read(req, pid);
       if (access.via === 'share' && access.dashboardId !== id) throw new HttpError(404, 'dashboard not found');
-      const d = this.s.dashboards.find((x) => x.id === id && x.projectId === pid);
+      const d = access.via === 'share' ? this.sharedDashboard(req.shareToken) : this.s.dashboards.find((x) => x.id === id && x.projectId === pid);
       if (!d) throw new HttpError(404, 'dashboard not found');
       return d;
     });
@@ -228,19 +274,19 @@ export class DemoBackend {
       this.store.update((s) => (s.dashboards = s.dashboards.filter((x) => x.id !== id)));
       return { ok: true };
     });
-    const setShare = (p: Record<string, string>, token: string | null) => {
+    const setShare = (p: Record<string, string>, enable: boolean) => {
       const { pid, id } = idOf(p);
       this.write(pid);
       const d = this.s.dashboards.find((x) => x.id === id && x.projectId === pid);
       if (!d) throw new HttpError(404, 'dashboard not found');
-      this.store.update(() => (d.shareToken = token));
+      this.store.update(() => (d.shareToken = enable ? shareTokenFor(d) : null));
       return d;
     };
-    this.on('POST', '/api/projects/:pid/dashboards/:id/share', (_req, p) => setShare(p, randomToken(24)));
-    this.on('DELETE', '/api/projects/:pid/dashboards/:id/share', (_req, p) => setShare(p, null));
+    this.on('POST', '/api/projects/:pid/dashboards/:id/share', (_req, p) => setShare(p, true));
+    this.on('DELETE', '/api/projects/:pid/dashboards/:id/share', (_req, p) => setShare(p, false));
     this.on('GET', '/api/share/:token', (_req, p) => {
-      const { token } = parse(z.object({ token: z.string().min(10).max(64) }), p);
-      const d = this.s.dashboards.find((x) => x.shareToken === token);
+      const { token } = parse(z.object({ token: z.string().min(10).max(16_384) }), p);
+      const d = this.sharedDashboard(token);
       const project = d && this.s.projects.find((x) => x.id === d.projectId);
       if (!d || !project) throw new HttpError(404, 'link expired or revoked');
       return { dashboard: { ...d, shareToken: null }, project: { id: project.id, name: project.name } };
